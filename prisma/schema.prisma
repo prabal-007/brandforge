@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Relations
+  profile       Profile?
+  content       Content[]
+  aiInsights    AIInsight[]
+}
+
+model Profile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  handle        String   @unique
+  bio           String?
+  avatar        String?
+  
+  // AI-generated fields
+  brandVoice    Json?    // Analyzed brand voice characteristics
+  contentPillars Json[]  // AI-identified content themes
+  aiScore       Int      @default(0) // Overall brand strength (0-100)
+  
+  // Smart links
+  links         Link[]
+  
+  // Metadata
+  theme         Json?    // UI customization
+  analytics     Boolean  @default(true)
+  
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Link {
+  id            String   @id @default(cuid())
+  profileId     String
+  
+  title         String
+  url           String
+  icon          String?
+  active        Boolean  @default(true)
+  
+  // AI features
+  aiGenerated   Boolean  @default(false)
+  priority      Int      @default(0) // AI-adjusted priority
+  performance   Json?    // Click tracking, engagement
+  
+  profile       Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([profileId])
+}
+
+enum ContentType {
+  TWEET
+  POST
+  BLOG
+  THREAD
+  CAPTION
+}
+
+model Content {
+  id            String   @id @default(cuid())
+  userId        String
+  
+  type          ContentType
+  platform      String?
+  content       String   @db.Text
+  url           String?
+  
+  // AI analysis
+  embedding     Float[]   // Vector embedding (requires pgvector)
+  sentiment     Float?    // -1 to 1
+  topics        String[]
+  engagement    Json?
+  
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId])
+}
+
+enum InsightType {
+  BRAND_ANALYSIS
+  CONTENT_GAP
+  GROWTH_TIP
+  TREND_ALERT
+}
+
+model AIInsight {
+  id            String   @id @default(cuid())
+  userId        String
+  
+  type          InsightType
+  insight       Json       // Structured insight data
+  priority      Int
+  read          Boolean    @default(false)
+  
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId])
+}
